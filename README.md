@@ -63,6 +63,8 @@ The same backend serves web and phone, so data stays in sync.
 ## Deployment
 
 `next.config.ts` uses `output: "standalone"`; the included `Dockerfile` and
-`fly.toml` build a production image (`docker compose up` runs app + db
-together). Run `npx prisma migrate deploy` against the production database
-before first boot.
+`fly.toml` build a production image. `docker compose up --build` runs app + db
+together — the app container waits for Postgres and applies pending migrations
+automatically on startup. For other hosts, run `npx prisma migrate deploy`
+against the production database before first boot (or keep the built-in
+startup migration).
