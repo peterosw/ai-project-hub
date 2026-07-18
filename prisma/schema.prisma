@@ -37,6 +37,7 @@ enum PeriodType {
   DAILY
   WEEKLY
   MONTHLY
+  YEARLY
 }
 
 model BudgetTarget {

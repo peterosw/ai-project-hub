@@ -9,7 +9,10 @@ import type { PeriodType } from "@/generated/prisma/enums";
 export type BudgetFormState = { error?: string } | undefined;
 
 function parsePeriodType(raw: string): PeriodType | null {
-  return raw === "DAILY" || raw === "WEEKLY" || raw === "MONTHLY"
+  return raw === "DAILY" ||
+    raw === "WEEKLY" ||
+    raw === "MONTHLY" ||
+    raw === "YEARLY"
     ? raw
     : null;
 }

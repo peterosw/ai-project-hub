@@ -11,11 +11,20 @@ import {
 } from "@/lib/periods";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { resolveTarget } from "@/lib/budget-math";
 
 const PERIOD_TO_TYPE = {
   daily: "DAILY",
   weekly: "WEEKLY",
   monthly: "MONTHLY",
+  yearly: "YEARLY",
+} as const;
+
+const SOURCE_LABEL = {
+  DAILY: "daily",
+  WEEKLY: "weekly",
+  MONTHLY: "monthly",
+  YEARLY: "yearly",
 } as const;
 
 export default async function DashboardPage({
@@ -31,8 +40,10 @@ export default async function DashboardPage({
 
   const [targets, spentAgg, byCategory, categories, recent] =
     await Promise.all([
+      // All periods, so a target set for one period can be extrapolated
+      // onto the others.
       prisma.budgetTarget.findMany({
-        where: { userId, periodType },
+        where: { userId },
       }),
       prisma.expense.aggregate({
         where: { userId, date: { gte: start, lte: end } },
@@ -52,9 +63,12 @@ export default async function DashboardPage({
       }),
     ]);
 
-  const overallTarget = targets.find((t) => t.categoryId === null);
+  const overall = resolveTarget(
+    periodType,
+    targets.filter((t) => t.categoryId === null)
+  );
   const spent = spentAgg._sum.amountCents ?? 0;
-  const target = overallTarget?.amountCents ?? 0;
+  const target = overall?.amountCents ?? 0;
   const remaining = target - spent;
   const pct = target > 0 ? Math.min(100, Math.round((spent / target) * 100)) : 0;
   const over = target > 0 && spent > target;
@@ -64,8 +78,12 @@ export default async function DashboardPage({
     .map((row) => ({
       category: row.categoryId ? categoryName.get(row.categoryId) : undefined,
       spent: row._sum.amountCents ?? 0,
-      target: targets.find((t) => t.categoryId === row.categoryId)
-        ?.amountCents,
+      target: row.categoryId
+        ? resolveTarget(
+            periodType,
+            targets.filter((t) => t.categoryId === row.categoryId)
+          )
+        : null,
     }))
     .sort((a, b) => b.spent - a.spent)
     .slice(0, 6);
@@ -73,8 +91,8 @@ export default async function DashboardPage({
   return (
     <div className="flex flex-col gap-4">
       {/* Period selector */}
-      <div className="mt-2 grid grid-cols-3 rounded-lg bg-secondary p-1 text-center text-sm font-medium">
-        {(["daily", "weekly", "monthly"] as const).map((p) => (
+      <div className="mt-2 grid grid-cols-4 rounded-lg bg-secondary p-1 text-center text-sm font-medium">
+        {(["daily", "weekly", "monthly", "yearly"] as const).map((p) => (
           <Link
             key={p}
             href={p === "monthly" ? "/" : `/?period=${p}`}
@@ -106,7 +124,9 @@ export default async function DashboardPage({
                 {formatCents(spent)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {target > 0 ? `of ${formatCents(target)} budgeted` : "spent"}
+                {target > 0
+                  ? `of ${overall?.extrapolated ? "≈ " : ""}${formatCents(target)} budgeted`
+                  : "spent"}
               </p>
             </div>
             {target > 0 && (
@@ -123,15 +143,26 @@ export default async function DashboardPage({
             )}
           </div>
           {target > 0 ? (
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-              <div
-                className={cn(
-                  "h-full rounded-full",
-                  over ? "bg-destructive" : "bg-primary"
-                )}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
+                <div
+                  className={cn(
+                    "h-full rounded-full",
+                    over ? "bg-destructive" : "bg-primary"
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              {overall?.extrapolated && (
+                <p className="text-xs text-muted-foreground">
+                  ≈ estimated from your {SOURCE_LABEL[overall.source]} budget.{" "}
+                  <Link href="/budgets" className="underline">
+                    Set a {period} one
+                  </Link>{" "}
+                  to override.
+                </p>
+              )}
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">
               No {period} budget set yet.{" "}
@@ -169,7 +200,8 @@ export default async function DashboardPage({
                   {catTarget ? (
                     <span className="text-muted-foreground">
                       {" "}
-                      / {formatCents(catTarget)}
+                      / {catTarget.extrapolated ? "≈ " : ""}
+                      {formatCents(catTarget.amountCents)}
                     </span>
                   ) : null}
                 </span>
@@ -179,10 +211,12 @@ export default async function DashboardPage({
                   <div
                     className={cn(
                       "h-full rounded-full",
-                      catSpent > catTarget ? "bg-destructive" : "bg-primary"
+                      catSpent > catTarget.amountCents
+                        ? "bg-destructive"
+                        : "bg-primary"
                     )}
                     style={{
-                      width: `${Math.min(100, Math.round((catSpent / catTarget) * 100))}%`,
+                      width: `${Math.min(100, Math.round((catSpent / catTarget.amountCents) * 100))}%`,
                     }}
                   />
                 </div>

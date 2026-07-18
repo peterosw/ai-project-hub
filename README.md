@@ -1,14 +1,17 @@
 # Simple Budget Tracker
 
 A personal budget tracker that runs as a responsive web app and installs on an
-iPhone home screen as a PWA. Set **daily, weekly, and monthly budget targets**
-(overall or per category), record expenses in seconds, and see spend vs. budget
-at a glance. All data lives in a central Postgres database, so the same records
+iPhone home screen as a PWA. Set **daily, weekly, monthly, and yearly budget
+targets** (overall or per category), record expenses in seconds, and see spend
+vs. budget at a glance. Set a target for just one period and the others are
+estimated automatically pro-rata (e.g. a weekly target implies daily, monthly,
+and yearly figures); an explicit target for a period always overrides the
+estimate. All data lives in a central Postgres database, so the same records
 appear on every device.
 
 ## Features
 
-- **Dashboard** — period selector (daily / weekly / monthly), budget vs. actual
+- **Dashboard** — period selector (daily / weekly / monthly / yearly), budget vs. actual
   with progress bar, remaining amount, top categories, recent expenses.
 - **Quick add** — amount, date, category, optional note; mobile-first form.
 - **Expense history** — search notes, filter by date range and category, edit

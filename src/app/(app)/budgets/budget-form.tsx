@@ -27,6 +27,7 @@ export function BudgetForm({ categories }: { categories: CategoryOption[] }) {
             <option value="DAILY">Daily</option>
             <option value="WEEKLY">Weekly</option>
             <option value="MONTHLY">Monthly</option>
+            <option value="YEARLY">Yearly</option>
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -56,7 +57,10 @@ export function BudgetForm({ categories }: { categories: CategoryOption[] }) {
         {pending ? "Saving…" : "Save target"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Saving a target for a period and scope that already has one replaces it.
+        Saving a target for a period and scope that already has one replaces
+        it. Periods you leave unset are estimated automatically from the ones
+        you set — e.g. a weekly target also gives daily, monthly, and yearly
+        figures.
       </p>
     </form>
   );

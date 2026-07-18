@@ -1,9 +1,9 @@
-export type Period = "daily" | "weekly" | "monthly";
+export type Period = "daily" | "weekly" | "monthly" | "yearly";
 
-export const PERIODS: Period[] = ["daily", "weekly", "monthly"];
+export const PERIODS: Period[] = ["daily", "weekly", "monthly", "yearly"];
 
 export function isPeriod(value: string | undefined): value is Period {
-  return value === "daily" || value === "weekly" || value === "monthly";
+  return (PERIODS as string[]).includes(value ?? "");
 }
 
 /** Formats a Date as yyyy-mm-dd using its UTC parts. */
@@ -43,8 +43,13 @@ export function periodRange(period: Period, reference: Date = today()) {
     const end = new Date(Date.UTC(y, m, d - dow + 6));
     return { start, end };
   }
-  const start = new Date(Date.UTC(y, m, 1));
-  const end = new Date(Date.UTC(y, m + 1, 0));
+  if (period === "monthly") {
+    const start = new Date(Date.UTC(y, m, 1));
+    const end = new Date(Date.UTC(y, m + 1, 0));
+    return { start, end };
+  }
+  const start = new Date(Date.UTC(y, 0, 1));
+  const end = new Date(Date.UTC(y, 11, 31));
   return { start, end };
 }
 
@@ -61,6 +66,7 @@ export function formatRange(period: Period, reference: Date = today()): string {
   const { start, end } = periodRange(period, reference);
   if (period === "daily") return formatDate(start);
   if (period === "weekly") return `${formatDate(start)} – ${formatDate(end)}`;
+  if (period === "yearly") return String(start.getUTCFullYear());
   return start.toLocaleDateString("en", {
     timeZone: "UTC",
     month: "long",

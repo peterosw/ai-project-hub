@@ -10,9 +10,19 @@ import { BudgetForm } from "./budget-form";
 
 export const metadata: Metadata = { title: "Budget targets" };
 
-const PERIOD_LABEL = { DAILY: "Daily", WEEKLY: "Weekly", MONTHLY: "Monthly" };
-const PERIOD_UNIT = { DAILY: "day", WEEKLY: "week", MONTHLY: "month" };
-const PERIOD_ORDER = { DAILY: 0, WEEKLY: 1, MONTHLY: 2 };
+const PERIOD_LABEL = {
+  DAILY: "Daily",
+  WEEKLY: "Weekly",
+  MONTHLY: "Monthly",
+  YEARLY: "Yearly",
+};
+const PERIOD_UNIT = {
+  DAILY: "day",
+  WEEKLY: "week",
+  MONTHLY: "month",
+  YEARLY: "year",
+};
+const PERIOD_ORDER = { DAILY: 0, WEEKLY: 1, MONTHLY: 2, YEARLY: 3 };
 
 export default async function BudgetsPage() {
   const userId = await requireUserId();
