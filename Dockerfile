@@ -34,6 +34,12 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# Full node_modules plus the Prisma schema/config so the container can run
+# `prisma migrate deploy` against the database on startup.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
+
 USER nextjs
 
 EXPOSE 3000
@@ -42,4 +48,4 @@ ENV PORT=3000
 
 # server.js is created by next build from the standalone output
 ENV HOSTNAME="0.0.0.0"
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "i=0; until npx prisma migrate deploy; do i=$((i+1)); if [ $i -ge 10 ]; then echo 'Could not apply migrations, giving up.'; exit 1; fi; echo 'Database not ready, retrying migrations...'; sleep 3; done; exec node server.js"]

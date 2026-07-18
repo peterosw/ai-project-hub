@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Simple Budget Tracker
 
-## Getting Started
+A personal budget tracker that runs as a responsive web app and installs on an
+iPhone home screen as a PWA. Set **daily, weekly, monthly, and yearly budget
+targets** (overall or per category), record expenses in seconds, and see spend
+vs. budget at a glance. Set a target for just one period and the others are
+estimated automatically pro-rata (e.g. a weekly target implies daily, monthly,
+and yearly figures); an explicit target for a period always overrides the
+estimate. All data lives in a central Postgres database, so the same records
+appear on every device.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Dashboard** — period selector (daily / weekly / monthly / yearly), budget vs. actual
+  with progress bar, remaining amount, top categories, recent expenses.
+- **Quick add** — amount, date, category, optional note; mobile-first form.
+- **Expense history** — search notes, filter by date range and category, edit
+  and delete entries.
+- **Categories** — starter set (Savings, Utilities, Debt repayment, School
+  fees, AI tools, Groceries, Transport, Entertainment, Miscellaneous) plus
+  create, rename, recolor, archive, and delete.
+- **Budget targets** — one target per period and scope; overall or
+  per-category.
+- **Accounts** — email/password sign-in (bcrypt-hashed), JWT sessions, every
+  server action re-checks authorization.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- [Next.js 16](https://nextjs.org) App Router (Turbopack, server actions,
+  `proxy.ts` route protection)
+- [Prisma 7](https://www.prisma.io) with the `pg` driver adapter on PostgreSQL
+- [NextAuth v5](https://authjs.dev) credentials provider
+- Tailwind CSS 4
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Getting started
 
-## Learn More
+1. Start Postgres (or `docker compose up db`) and set `DATABASE_URL` and
+   `AUTH_SECRET` in `.env`:
 
-To learn more about Next.js, take a look at the following resources:
+   ```env
+   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/budget_tracker?schema=public"
+   AUTH_SECRET="generate-with: openssl rand -base64 32"
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Install, migrate, seed, run:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm install
+   npx prisma migrate deploy
+   npx prisma generate
+   npm run seed   # optional demo user: demo@example.com / demo-password
+   npm run dev
+   ```
 
-## Deploy on Vercel
+3. Open <http://localhost:3000>, sign up, and start tracking.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Money is stored as integer cents. Display currency defaults to USD; set
+`NEXT_PUBLIC_CURRENCY` (e.g. `KES`, `GBP`) to change it.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## iPhone
+
+The app ships a web manifest and Apple web-app metadata: open the site in
+Safari → Share → **Add to Home Screen** to get a standalone, full-screen app.
+The same backend serves web and phone, so data stays in sync.
+
+## Deployment
+
+`next.config.ts` uses `output: "standalone"`; the included `Dockerfile` and
+`fly.toml` build a production image. `docker compose up --build` runs app + db
+together — the app container waits for Postgres and applies pending migrations
+automatically on startup. For other hosts, run `npx prisma migrate deploy`
+against the production database before first boot (or keep the built-in
+startup migration).
